@@ -18,7 +18,6 @@ import type { SpotLink, Trip } from "../types/Trip";
 import type { SaveStatus } from "../hooks/useTrips";
 import { TiptapEditor } from "./TiptapEditor";
 import { SortableSpot } from "./SortableSpot";
-import { downloadTripMarkdown } from "../lib/exportMarkdown";
 
 type Props = {
   trip: Trip;
@@ -245,28 +244,6 @@ const addLink = () => {
   return (
     <div>
       <h2>{trip.title}</h2>
-
-      <div
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          gap: "8px",
-          marginBottom: "16px",
-        }}
-      >
-        <button
-          onClick={() => downloadTripMarkdown(trip)}
-        >
-          📄 旅行全体をダウンロード
-        </button>
-        <button
-          onClick={() =>
-            downloadTripMarkdown(trip, currentPage)
-          }
-        >
-          📄 「{currentPage.title}」だけダウンロード
-        </button>
-      </div>
 
       <div
         style={{
