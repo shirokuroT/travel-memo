@@ -17,6 +17,11 @@ export default function Home() {
     updateTrip,
   } = useTrips();
 
+  // 最近更新した旅行を上に。更新日時がない旅行は一番下
+  const sortedTrips = [...trips].sort((a, b) =>
+    (b.updatedAt ?? "").localeCompare(a.updatedAt ?? "")
+  );
+
   const handleUpdate = (trip: Trip) => {
     updateTrip(trip);
     setEditingTrip(null);
@@ -44,7 +49,7 @@ export default function Home() {
       <hr />
 
       <TripList
-        trips={trips}
+        trips={sortedTrips}
         onDelete={handleDelete}
         onEdit={setEditingTrip}
       />

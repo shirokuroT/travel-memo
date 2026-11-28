@@ -22,6 +22,7 @@ const upsertTrip = async (trip: Trip) => {
     user_id: session?.user.id,
     title: trip.title,
     data: trip,
+    ...(trip.updatedAt && { updated_at: trip.updatedAt }),
   });
 
   if (error) {
@@ -157,7 +158,16 @@ export const useTrips = () => {
         return;
       }
 
-      setTrips(data.map((row) => row.data as Trip));
+      // 以前に保存した旅行は data に updatedAt がないので、テーブルの updated_at で補う
+      setTrips(
+        data.map((row) => ({
+          ...(row.data as Trip),
+          updatedAt:
+            (row.data as Trip).updatedAt ??
+            row.updated_at ??
+            undefined,
+        }))
+      );
     };
 
     loadTrips();
@@ -202,6 +212,7 @@ export const useTrips = () => {
       startDate,
       endDate,
       pages: createPages(startDate, endDate),
+      updatedAt: new Date().toISOString(),
     };
 
     setTrips((prev) => [...prev, newTrip]);
@@ -210,7 +221,12 @@ export const useTrips = () => {
     void flush(newTrip.id);
   };
 
-  const updateTrip = (updatedTrip: Trip) => {
+  const updateTrip = (changedTrip: Trip) => {
+    const updatedTrip: Trip = {
+      ...changedTrip,
+      updatedAt: new Date().toISOString(),
+    };
+
     setTrips((prev) =>
       prev.map((trip) =>
         trip.id === updatedTrip.id ? updatedTrip : trip

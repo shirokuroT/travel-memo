@@ -27,4 +27,6 @@ export type Trip = {
   startDate: string;
   endDate: string;
   pages: TripPage[];
+  /** 最終更新日時（ISO 8601）。一覧の並び順に使う */
+  updatedAt?: string;
 };

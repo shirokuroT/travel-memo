@@ -1,7 +1,23 @@
 import { useRef, useState } from "react";
-import type { Trip } from "../types/Trip";
+import {
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  arrayMove,
+  sortableKeyboardCoordinates,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import type { SpotLink, Trip } from "../types/Trip";
 import type { SaveStatus } from "../hooks/useTrips";
 import { TiptapEditor } from "./TiptapEditor";
+import { SortableSpot } from "./SortableSpot";
 
 type Props = {
   trip: Trip;
@@ -62,18 +78,55 @@ const [openedSpot, setOpenedSpot] =
 
 const links = currentPage.links ?? [];
 
-const groupedLinks = links.reduce(
-  (acc, link) => {
-    if (!acc[link.name]) {
-      acc[link.name] = [];
-    }
+// 名称ごとにまとめる。並び順は links 配列で最初に出てくる順
+const spotGroups: { name: string; links: SpotLink[] }[] = [];
+for (const link of links) {
+  const group = spotGroups.find(
+    (g) => g.name === link.name
+  );
+  if (group) {
+    group.links.push(link);
+  } else {
+    spotGroups.push({ name: link.name, links: [link] });
+  }
+}
 
-    acc[link.name].push(link);
-
-    return acc;
-  },
-  {} as Record<string, typeof links>
+const sensors = useSensors(
+  // 5px 以上動かしたらドラッグ開始（タップやクリックと区別する）
+  useSensor(PointerSensor, {
+    activationConstraint: { distance: 5 },
+  }),
+  useSensor(KeyboardSensor, {
+    coordinateGetter: sortableKeyboardCoordinates,
+  })
 );
+
+const handleSpotDragEnd = ({ active, over }: DragEndEvent) => {
+  if (!over || active.id === over.id) return;
+
+  const oldIndex = spotGroups.findIndex(
+    (g) => g.name === active.id
+  );
+  const newIndex = spotGroups.findIndex(
+    (g) => g.name === over.id
+  );
+  if (oldIndex < 0 || newIndex < 0) return;
+
+  const reorderedLinks = arrayMove(
+    spotGroups,
+    oldIndex,
+    newIndex
+  ).flatMap((g) => g.links);
+
+  onUpdate({
+    ...trip,
+    pages: trip.pages.map((page) =>
+      page.id === currentPage.id
+        ? { ...page, links: reorderedLinks }
+        : page
+    ),
+  });
+};
 
 const deleteLink = (linkId: string) => {
   const updatedTrip: Trip = {
@@ -339,17 +392,24 @@ const addLink = () => {
 >
   <h3>保存済みリンク</h3>
 
-  {Object.entries(groupedLinks).map(
-    ([name, spotLinks]) => (
-      <div
-        key={name}
-        style={{
-          marginBottom: "16px",
-          padding: "12px",
-          border: "1px solid #ccc",
-          borderRadius: "8px",
-        }}
-      >
+  {spotGroups.length > 1 && (
+    <p style={{ color: "#666", fontSize: "14px", marginTop: 0 }}>
+      左の ⠿ をドラッグすると並び替えられます
+    </p>
+  )}
+
+  <DndContext
+    sensors={sensors}
+    collisionDetection={closestCenter}
+    onDragEnd={handleSpotDragEnd}
+  >
+  <SortableContext
+    items={spotGroups.map((g) => g.name)}
+    strategy={verticalListSortingStrategy}
+  >
+  {spotGroups.map(
+    ({ name, links: spotLinks }) => (
+      <SortableSpot key={name} id={name}>
         <h4
   onClick={() =>
     setOpenedSpot(
@@ -360,6 +420,7 @@ const addLink = () => {
   }
   style={{
     cursor: "pointer",
+    margin: "4px 0",
   }}
 >
   {openedSpot === name
@@ -418,13 +479,15 @@ const addLink = () => {
   >
     🗑️
   </button>
- 
+
 </div>
-          
+
         ))}
-      </div>
+      </SortableSpot>
     )
   )}
+  </SortableContext>
+  </DndContext>
 </div>
 
       <p

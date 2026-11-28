@@ -26,7 +26,10 @@ export const TiptapEditor = ({
       editor &&
       editor.getHTML() !== content
     ) {
-      editor.commands.setContent(content);
+      // ページ切り替えで中身を入れ替えるだけなので、編集扱い（onUpdate）にしない
+      editor.commands.setContent(content, {
+        emitUpdate: false,
+      });
     }
   }, [content, editor]);
 
